@@ -823,7 +823,7 @@ const telOk = () => { const d = (A.tel || '').replace(/\D/g, ''); return d.lengt
 const P_PERFIL = { id:'perfil', t:() => 'Antes de empezar, contanos de tu negocio', s:() => 'Todos los datos son obligatorios. Los usamos solo para mejorar Tokin.',
   body:() => `<div class="opts">${OPT.tipo.map(o => `<button class="opt ${A.tipo === o[0] ? 'on' : ''}" data-k="tipo" data-v="${o[0]}"><span class="em">${o[2]}</span><span>${o[1]}</span></button>`).join('')}</div>
     <div class="q2">¿Cómo hacés hoy la mayoría de tus pedidos de productos Arcor?</div><div class="chips">${OPT.comoPide.map(o => `<button class="chip ${A.comoPide === o[0] ? 'on' : ''}" data-k="comoPide" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
-    <div class="q2">¿Qué tan seguido usás Tokin?</div><div class="chips">${OPT.uso.map(o => `<button class="chip ${A.uso === o[0] ? 'on' : ''}" data-k="uso" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
+    <div class="q2">¿Qué tan seguido usás Tokin?</div><div class="chips">${OPT.uso.filter(o => o[0] !== 'nunca').map(o => `<button class="chip ${A.uso === o[0] ? 'on' : ''}" data-k="uso" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
     <div class="fields">
       <label>Nombre del kiosco o negocio *<input class="inp" data-in="nombre" maxlength="80" value="${esc(A.nombre || '')}" placeholder="Ej.: Kiosco Rosa" autocomplete="organization"></label>
       <label>Distribuidor que te atiende *<input class="inp" data-in="distribuidor" maxlength="80" value="${esc(A.distribuidor || '')}" placeholder="Ej.: Distribuidora Norte"></label>
