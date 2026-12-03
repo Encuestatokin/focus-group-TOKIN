@@ -867,7 +867,7 @@ let lastRendered = null;
 function renderSurvey(){
   $('#tagline').textContent = 'Focus group';
   $('#topRight').innerHTML = isPreview() ? `<a class="pillbtn" href="#equipo">Salir de la vista previa</a>` : '';
-  $('#foot').innerHTML = isPreview() ? `<span>Tokin Tienda · Vista previa del moderador</span><a href="#moderador">Volver al tablero de respuestas</a>` : `<span>Tokin Tienda · Focus group con comercios</span><a href="#equipo">Acceso equipo</a>`;
+  $('#foot').innerHTML = isPreview() ? `<span>Tokin Tienda · Vista previa del moderador</span><a href="#moderador">Volver al tablero de respuestas</a>` : `<span>Tokin Tienda · Focus group con comercios</span><span></span>`;
   const app = $('#app');
   const pv = isPreview() ? prevBar() : '';
   if(closed && !isPreview()){ app.innerHTML = `<div class="sv"><div class="sv-card welcome"><div class="big-em">🙌</div><h1 class="grad">Encuesta cerrada</h1><p>Gracias por tu interés. Este focus group ya no recibe respuestas.</p></div></div>`; return; }
