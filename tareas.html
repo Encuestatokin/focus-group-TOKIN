@@ -349,14 +349,17 @@ const pct = (n, d) => d ? Math.round(n / d * 100) + '%' : '–';
 
 /* ================= PDV ================= */
 let P = null, TI = 0, RUN = null, PV = false, PVZ = false;
+const PROVINCIAS = ["Buenos Aires", "Ciudad Autónoma de Buenos Aires", "Catamarca", "Chaco", "Chubut", "Córdoba", "Corrientes", "Entre Ríos", "Formosa", "Jujuy", "La Pampa", "La Rioja", "Mendoza", "Misiones", "Neuquén", "Río Negro", "Salta", "San Juan", "San Luis", "Santa Cruz", "Santa Fe", "Santiago del Estero", "Tierra del Fuego", "Tucumán"];
+const loc = r => [r.ciudad, r.provincia].filter(Boolean).join(', ');
 function startPDV(){
   bar(''); $('#hsub').textContent = 'Probá la app';
-  P = P || { distribuidor:'', uso:'' }; if(!P.pid) P.pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const ok = () => !!P.uso;
+  P = P || { ciudad:'', provincia:'', uso:'' }; if(!P.pid) P.pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const ok = () => !!P.uso && (P.ciudad || '').trim().length >= 2 && !!P.provincia;
   $('#app').innerHTML = `<div class="card"><div class="eyebrow">Tu opinión sobre Tokin</div><h1>Probá la app como si fuera de verdad</h1>
     <p class="sub">Te vamos a mostrar pantallas de Tokin y pedirte que hagas algo. Tocá donde tocarías normalmente. Si algo cuesta, es un problema nuestro, no tuyo. Dura 2 minutos.</p>
     <p class="sub" style="font-size:13px;opacity:.75">🔒 Es anónimo: no te pedimos nombre, dirección, mail ni teléfono.</p>
-    <label class="f">Distribuidor que te atiende (opcional)</label><input class="inp" data-k="distribuidor" value="${esc(P.distribuidor || '')}" maxlength="80">
+    <label class="f">Ciudad <b>*</b></label><input class="inp" data-k="ciudad" value="${esc(P.ciudad || '')}" maxlength="80" placeholder="Ej.: Tigre">
+    <label class="f">Provincia <b>*</b></label><select class="inp" data-k="provincia"><option value="">Elegí tu provincia</option>${PROVINCIAS.map(p => `<option ${P.provincia === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
     <label class="f">¿Usás Tokin? <b>*</b></label><div class="seg">${USO.map(u => `<button data-uso="${u[0]}" class="${P.uso === u[0] ? 'on' : ''}">${u[1]}</button>`).join('')}</div></div>`;
   bar(`<button class="btn primary" id="bGo">Empezar</button>`);
   const upd = () => $('#bGo').disabled = !ok();
@@ -444,7 +447,7 @@ function finish(ok){
     if(PV) return pvHome(); if(TI < PT.length - 1){ TI++; brief(); } else thanks(); };
 }
 async function saveRun(){
-  const body = { p:P.pid, distribuidor:(P.distribuidor || '').trim().slice(0, 80), uso:P.uso, task:RUN.task, ok:RUN.ok, dur:RUN.dur, help:!!RUN.help, helpBy:RUN.helpBy || '', helpScreen:RUN.helpScreen || '', helpT:RUN.helpT ?? null, helpTaps:RUN.helpTaps ?? null, seq:RUN.seq || null, where:RUN.where || '', ans:RUN.ans || '', ...(RUN.rec ? { rec:RUN.rec, recOk:RUN.recOk, recFalse:RUN.recFalse } : {}),
+  const body = { p:P.pid, ciudad:(P.ciudad || '').trim().slice(0, 80), provincia:P.provincia || '', uso:P.uso, task:RUN.task, ok:RUN.ok, dur:RUN.dur, help:!!RUN.help, helpBy:RUN.helpBy || '', helpScreen:RUN.helpScreen || '', helpT:RUN.helpT ?? null, helpTaps:RUN.helpTaps ?? null, seq:RUN.seq || null, where:RUN.where || '', ans:RUN.ans || '', ...(RUN.rec ? { rec:RUN.rec, recOk:RUN.recOk, recFalse:RUN.recFalse } : {}),
     path:RUN.path, taps:RUN.taps.slice(0, 150), toques:RUN.taps.length, ts:{ '.sv':'timestamp' }, disp:innerWidth < 760 ? 'celular' : 'computadora' };
   for(let i = 0; i < 3; i++){ try{ const r = await fetch(api('/tareas'), { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) }); if(r.ok) return; }catch(e){} await new Promise(r => setTimeout(r, 900)); }
   try{ const q = JSON.parse(localStorage.getItem('tokinTareasQ') || '[]'); q.push(body); localStorage.setItem('tokinTareasQ', JSON.stringify(q)); }catch(e){}
@@ -541,7 +544,7 @@ function panel(){
     </div>
     <div class="card"><div class="eyebrow" style="margin-bottom:12px">Participantes</div>
       ${n ? `<div class="tscroll"><table><thead><tr><th>Participante</th><th>Usa Tokin</th><th>Resultado</th><th>Pista</th><th>Tiempo</th><th>Toques</th><th>Facilidad</th><th>Camino</th><th>Dónde lo buscaría</th><th></th></tr></thead><tbody>
-      ${L.map(d => { const r = RES[resOf(d)]; return `<tr><td><b>${esc(pl(d))}</b><br><span class="path">${esc(d.distribuidor || '')}</span></td><td>${esc((USO.find(u => u[0] === d.uso) || [, '–'])[1])}</td>
+      ${L.map(d => { const r = RES[resOf(d)]; return `<tr><td><b>${esc(pl(d))}</b><br><span class="path">${esc(loc(d))}</span></td><td>${esc((USO.find(u => u[0] === d.uso) || [, '–'])[1])}</td>
         <td><span class="tg ${r[2]}">${r[0]}</span>${d.ans ? `<br><span class="path">Dijo: ${esc(d.ans)}${T.ask ? (d.ans === T.ask.ok ? ' ✓' : ' ✗') : ''}</span>` : ''}</td>
         <td class="path">${d.help ? `En ${esc((SCREENS[d.helpScreen] || {}).n || '–')}, a los ${d.helpT}s (${esc(HINT_TXT[d.helpBy] || '')})` : '–'}</td>
         <td>${d.dur}s</td><td>${d.toques}</td><td>${d.seq || '–'}</td>
@@ -574,15 +577,15 @@ function panelFive(T, L, n){
       <div class="card"><div class="eyebrow" style="margin-bottom:14px">Qué promociones recordaron</div>
         ${barsH(real.map(o => ['✓ ' + o[1], c(o[0])]), n, 'var(--green)')}
         <div class="eyebrow" style="margin:18px 0 10px;color:var(--red)">No estaban en la pantalla</div>${barsH(fake.map(o => [o[1], c(o[0])]), n, 'var(--red)')}<div style="margin-top:14px">${barsH([['No recuerdo ninguna', c('ninguna')]], n, 'var(--faint)')}</div></div></div>
-    <div class="card"><div class="eyebrow" style="margin-bottom:12px">Participantes</div>${n ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Participante</th><th>Distribuidor</th><th>Para qué sirve</th><th>Recordó</th></tr></thead><tbody>
-      ${L.map(d => `<tr><td>${esc(pl(d))}</td><td>${esc(d.distribuidor)}</td><td>${esc((T.q1.opts.find(o => o[0] === d.ans) || [, '–'])[1])}${d.ok ? ' ✓' : ''}</td><td>${esc((d.rec || []).map(r => (T.q2.opts.find(o => o[0] === r) || [, 'Ninguna'])[1]).join(', '))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Todavía no hay datos.</p>'}</div>`;
+    <div class="card"><div class="eyebrow" style="margin-bottom:12px">Participantes</div>${n ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Participante</th><th>Ubicación</th><th>Para qué sirve</th><th>Recordó</th></tr></thead><tbody>
+      ${L.map(d => `<tr><td>${esc(pl(d))}</td><td>${esc(loc(d))}</td><td>${esc((T.q1.opts.find(o => o[0] === d.ans) || [, '–'])[1])}${d.ok ? ' ✓' : ''}</td><td>${esc((d.rec || []).map(r => (T.q2.opts.find(o => o[0] === r) || [, 'Ninguna'])[1]).join(', '))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Todavía no hay datos.</p>'}</div>`;
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { SELT = b.dataset.t; SELS = (TASKS.find(t => t.id === SELT).screens || [])[0]; panel(); });
   if($('#bXls')) $('#bXls').onclick = exportXls;
 }
 function loadXlsx(){ return window.XLSX ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'vendor/xlsx.full.min.js'; s.integrity = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw'; s.crossOrigin = 'anonymous'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 async function exportXls(){
   const T = n => (TASKS.find(t => t.id === n) || {}).n || n;
-  const part = DATA.map(d => ({ 'Fecha':d.ts ? new Date(d.ts).toLocaleString('es-AR') : '', 'Participante':pl(d), 'Distribuidor':d.distribuidor, 'Usa Tokin':(USO.find(u => u[0] === d.uso) || [, ''])[1], 'Tarea':T(d.task),
+  const part = DATA.map(d => ({ 'Fecha':d.ts ? new Date(d.ts).toLocaleString('es-AR') : '', 'Participante':pl(d), 'Ciudad':d.ciudad || '', 'Provincia':d.provincia || '', 'Usa Tokin':(USO.find(u => u[0] === d.uso) || [, ''])[1], 'Tarea':T(d.task),
     'Resultado':RES[resOf(d)][0], 'Necesitó pista':d.help ? 'Sí' : 'No', 'Pista en pantalla':d.help ? ((SCREENS[d.helpScreen] || {}).n || '') : '', 'Pista porque':d.help ? (HINT_TXT[d.helpBy] || '') : '', 'Segundo de la pista':d.help ? d.helpT : '', 'Toques antes de la pista':d.help ? d.helpTaps : '', 'Tiempo (s)':d.dur, 'Toques':d.toques, 'Facilidad (1-5)':d.seq || '', 'Respuesta comprensión':d.ans || '', 'Promos que recordó (5 s)':d.rec ? d.rec.join(', ') : '', 'Reales recordadas':d.rec ? d.recOk : '', 'Falsas marcadas':d.rec ? d.recFalse : '', 'Camino':(d.path || []).map(s => SCREENS[s] ? SCREENS[s].n : s).join(' → '), 'Dónde lo buscaría':d.where || '', 'Dispositivo':d.disp || '' }));
   const toques = []; DATA.forEach(d => (d.taps || []).forEach((x, i) => toques.push({ 'Participante':pl(d), 'Tarea':T(d.task), 'Orden':i + 1, 'Pantalla':SCREENS[x.s] ? SCREENS[x.s].n : x.s, 'Elemento':zl(x.s, x.a), 'Avanzó':x.nav ? 'Sí' : 'No', 'Con pista visible':x.h ? 'Sí' : 'No', 'Segundo':x.t, 'X %':Math.round(x.x * 1000) / 10, 'Y %':Math.round(x.y * 1000) / 10 })));
   try{ await loadXlsx(); const wb = XLSX.utils.book_new();

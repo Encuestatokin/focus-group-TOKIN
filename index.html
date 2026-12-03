@@ -816,7 +816,6 @@ let closed = false;
 let SCFG = { off:{} };
 let shownAt = performance.now();
 const urlD = new URLSearchParams(location.search).get('d');
-if(urlD && !A.distribuidor) A.distribuidor = urlD.slice(0,80);
 const isPreview = () => location.hash === '#vista';
 const save = () => { if(isPreview()) return; LS.set('draft', A); LS.set('draftIdx', idx); };
 /* seguimiento en vivo: cada participante actualiza su sesión mientras responde */
@@ -826,7 +825,7 @@ function syncSession(estado){
   clearTimeout(sesT);
   sesT = setTimeout(() => {
     const V = steps(); const st = V[Math.min(idx, V.length - 1)];
-    const body = { tipo:A.tipo || null, comoPide:A.comoPide || null, uso:A.uso || null, distribuidor:(A.distribuidor || '').trim().slice(0,80) || null,
+    const body = { tipo:A.tipo || null, comoPide:A.comoPide || null, uso:A.uso || null, ciudad:(A.ciudad || '').trim().slice(0,80) || null, provincia:A.provincia || null,
       idx, total:V.length, step:st ? st.id : null, r:A.r || null, start:A._start || null, estado:estado || 'en curso',
       disp:matchMedia('(max-width:820px)').matches ? 'celular' : 'computadora', upd:{ '.sv':'timestamp' } };
     fetch(api('/sesiones/' + A._sid), { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }).catch(() => {});
@@ -842,17 +841,21 @@ const R0 = id => (A.r || {})[id] || {};
 function setR(id, patch){ A.r = A.r || {}; A.r[id] = { ...(A.r[id] || {}), ...patch }; }
 
 const reqTxt = k => (A[k] || '').trim().length >= 2;
+const PROVINCIAS = ["Buenos Aires", "Ciudad Autónoma de Buenos Aires", "Catamarca", "Chaco", "Chubut", "Córdoba", "Corrientes", "Entre Ríos", "Formosa", "Jujuy", "La Pampa", "La Rioja", "Mendoza", "Misiones", "Neuquén", "Río Negro", "Salta", "San Juan", "San Luis", "Santa Cruz", "Santa Fe", "Santiago del Estero", "Tierra del Fuego", "Tucumán"];
+const loc = r => [r.ciudad, r.provincia].filter(Boolean).join(', ');
+
 const P_PERFIL = { id:'perfil', t:() => 'Antes de empezar, contanos de tu negocio', s:() => 'Todos los datos son obligatorios. Los usamos solo para mejorar Tokin.',
   body:() => `<div class="opts">${OPT.tipo.map(o => `<button class="opt ${A.tipo === o[0] ? 'on' : ''}" data-k="tipo" data-v="${o[0]}"><span class="em">${o[2]}</span><span>${o[1]}</span></button>`).join('')}</div>
     <div class="q2">¿Cómo hacés hoy la mayoría de tus pedidos de productos Arcor?</div><div class="chips">${OPT.comoPide.map(o => `<button class="chip ${A.comoPide === o[0] ? 'on' : ''}" data-k="comoPide" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
     <div class="q2">¿Qué tan seguido usás Tokin?</div><div class="chips">${OPT.uso.filter(o => o[0] !== 'nunca').map(o => `<button class="chip ${A.uso === o[0] ? 'on' : ''}" data-k="uso" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
     <div class="fields">
-      <label style="grid-column:1/-1">Distribuidor que te atiende (opcional)<input class="inp" data-in="distribuidor" maxlength="80" value="${esc(A.distribuidor || '')}" placeholder="Ej.: Distribuidora Norte"></label></div>
+      <label>Ciudad *<input class="inp" data-in="ciudad" maxlength="80" value="${esc(A.ciudad || '')}" placeholder="Ej.: Tigre" autocomplete="address-level2"></label>
+      <label>Provincia *<select class="inp" data-in="provincia"><option value="">Elegí tu provincia</option>${PROVINCIAS.map(p => `<option ${A.provincia === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label></div>
       <p class="anon" style="font-size:13px;opacity:.75;margin:12px 0 0">🔒 La encuesta es anónima: no te pedimos nombre, dirección, mail ni teléfono.</p>
     <div class="maxn" id="reqHint" style="margin-top:12px">${perfilFalta().length ? 'Falta completar: ' + perfilFalta().join(', ') : '✓ Datos completos'}</div>`,
   ok:() => !perfilFalta().length };
 function perfilFalta(){ const f = []; if(!A.tipo) f.push('tipo de negocio'); if(!A.comoPide) f.push('cómo hacés tus pedidos'); if(!A.uso) f.push('uso de Tokin');
- return f; }
+ if(!reqTxt('ciudad')) f.push('ciudad'); if(!A.provincia) f.push('provincia'); return f; }
 const P_CIERRE = { id:'cierre', t:() => '¡Último paso!', s:() => 'Si pudieras pedirle una sola mejora a Tokin, ¿cuál sería? (opcional)',
   body:() => `<textarea class="inp" data-in="cambio" maxlength="500" placeholder="Contanos con tus palabras">${esc(A.cambio || '')}</textarea><p style="font-size:13px;opacity:.7;margin:8px 0 0">Por favor, no incluyas datos personales (nombre, teléfono, mail o dirección).</p>`, ok:() => true };
 
@@ -995,7 +998,7 @@ document.addEventListener('input', e => { if(isPanel()) return; const i = e.targ
 async function submit(btn){
   btn.disabled = true; btn.textContent = 'Enviando…';
   const out = { tipo:A.tipo, comoPide:A.comoPide, uso:A.uso };
-  ['distribuidor','cambio'].forEach(k => { const v = (A[k] || '').trim(); if(v) out[k] = v.slice(0, k === 'cambio' ? 500 : 80); });
+  ['ciudad','provincia','cambio'].forEach(k => { const v = (A[k] || '').trim(); if(v) out[k] = v.slice(0, k === 'cambio' ? 500 : 80); });
   if(A._sid) out.sid = A._sid;
   const ids = new Set(activeQ().map(q => q.id));
   out.r = {}; Object.entries(A.r || {}).forEach(([k, v]) => { if(ids.has(k)) out.r[k] = v; });
@@ -1006,7 +1009,7 @@ async function submit(btn){
   try{
     const r = await fetch(api('/respuestas'), { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(out) });
     if(!r.ok) throw new Error('HTTP ' + r.status);
-    const sid = A._sid; if(sid){ clearTimeout(sesT); clearInterval(beatT); fetch(api('/sesiones/' + sid), { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ estado:'enviada', idx:steps().length, total:steps().length, step:'fin', upd:{ '.sv':'timestamp' }, r:out.r, distribuidor:out.distribuidor || null, tipo:out.tipo, comoPide:out.comoPide, uso:out.uso, dur:out.dur, disp:out.disp, cambio:out.cambio || null, start:A._start || null }) }).catch(() => {}); }
+    const sid = A._sid; if(sid){ clearTimeout(sesT); clearInterval(beatT); fetch(api('/sesiones/' + sid), { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ estado:'enviada', idx:steps().length, total:steps().length, step:'fin', upd:{ '.sv':'timestamp' }, r:out.r, ciudad:out.ciudad || null, provincia:out.provincia || null, tipo:out.tipo, comoPide:out.comoPide, uso:out.uso, dur:out.dur, disp:out.disp, cambio:out.cambio || null, start:A._start || null }) }).catch(() => {}); }
     LS.set('done', Date.now()); LS.del('draft'); LS.del('draftIdx'); A = {}; idx = 'sent'; renderSurvey(); window.scrollTo(0,0);
   }catch(err){
     btn.disabled = false; btn.textContent = 'Reintentar envío';
@@ -1075,8 +1078,8 @@ function renderLogin(){
   const lo = $('#bLogout'); if(lo) lo.onclick = () => { MOD = false; EDITOR = false; location.hash = ''; };
 }
 const filtered = () => R.filter(r => (F.uso === 'all' || (F.uso === 'si' ? USE_YES.includes(r.uso) : USE_NO.includes(r.uso)))
-  && (!F.tipo || r.tipo === F.tipo) && (!F.dist || (r.distribuidor || '').trim().toLowerCase() === F.dist));
-const dists = () => [...new Set(R.map(r => (r.distribuidor || '').trim().toLowerCase()).filter(Boolean))].sort();
+  && (!F.tipo || r.tipo === F.tipo) && (!F.dist || (r.provincia || '') === F.dist));
+const dists = () => [...new Set(R.map(r => r.provincia || '').filter(Boolean))].sort();
 const countBy = arr => { const c = {}; arr.forEach(k => { c[k] = (c[k] || 0) + 1; }); return Object.entries(c).sort((a,b) => b[1] - a[1]); };
 const hColor = v => v == null ? 'var(--faint)' : v >= .75 ? 'var(--green)' : v >= .5 ? 'var(--amber)' : 'var(--red)';
 
@@ -1245,7 +1248,7 @@ function renderPanel(){
     <nav class="rtabs">${tabs.map(t => `<button class="${PTAB === t[0] ? 'on' : ''}" data-ptab="${t[0]}">${t[1]}${t[2] !== '' ? `<small>${t[2]}</small>` : ''}</button>`).join('')}</nav>
     <div class="rfil"><span class="lbl">Filtrar</span><div class="seg">${[['all','Todos'],['si','Usan Tokin'],['no','No la usan']].map(o => `<button class="${F.uso === o[0] ? 'on' : ''}" data-fuso="${o[0]}">${o[1]}</button>`).join('')}</div>
       <select class="sel" id="fTipo"><option value="">Todo tipo de negocio</option>${OPT.tipo.map(o => `<option value="${o[0]}" ${F.tipo === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
-      <select class="sel" id="fDist"><option value="">Todos los distribuidores</option>${dists().map(d => `<option value="${esc(d)}" ${F.dist === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></div>`;
+      <select class="sel" id="fDist"><option value="">Todas las provincias</option>${dists().map(d => `<option value="${esc(d)}" ${F.dist === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></div>`;
   let body = '';
   if(PTAB === 'resumen'){
     const mix = (key, list, color) => { const t = tally(L, key, list); return sbars(t.rows.filter(r => r.c), t.n, color, { max:5 }); };
@@ -1263,11 +1266,11 @@ function renderPanel(){
     body = `<div class="qpills">${TQ.map(q => `<button class="${SELQ === q.id ? 'on' : ''}" data-selq="${q.id}"><span style="color:${INI[q.ini].c}">P${qNum(q)}</span> ${esc(INI[q.ini].n)}</button>`).join('')}</div>${mapView(cur)}`;
   } else if(PTAB === 'part'){
     const q0 = PQ.trim().toLowerCase();
-    const LL = q0 ? L.filter(r => [r.distribuidor, r.cambio].some(x => (x || '').toLowerCase().includes(q0))) : L;
+    const LL = q0 ? L.filter(r => [r.ciudad, r.provincia, r.cambio].some(x => (x || '').toLowerCase().includes(q0))) : L;
     body = `<div class="pc block"><div class="ptop"><div><div class="h">Participantes</div><div class="pcount">${LL.length === L.length ? `${L.length} encuestas completas` : `${LL.length} de ${L.length} encuestas`}</div></div>
-        <div class="pact"><input class="inp" id="pSearch" placeholder="Buscar distribuidor o comentario" value="${esc(PQ)}"><button class="btn sm" id="bLink">Copiar link</button><button class="btn sm" id="bDist">Link por distribuidor</button></div></div>
+        <div class="pact"><input class="inp" id="pSearch" placeholder="Buscar ciudad, provincia o comentario" value="${esc(PQ)}"><button class="btn sm" id="bLink">Copiar link</button></div></div>
       ${LL.length ? `<div class="tscroll"><table class="resp ptab"><thead><tr><th>#</th><th>Respuesta</th><th>Perfil</th>${Q.map(q => `<th class="pq"><span style="color:${INI[q.ini].c}">P${qNum(q)} · ${esc(INI[q.ini].n)}</span><em>${esc(PHEAD[q.id] || q.n)}</em></th>`).join('')}<th>Cuándo</th><th>Comentario</th><th></th></tr></thead><tbody>
-      ${LL.map((r, i) => `<tr><td class="pn">${i + 1}</td><td class="pneg"><b>Respuesta ${esc(pid(r))}</b><i>${esc(r.distribuidor || 'Sin distribuidor')}</i></td>
+      ${LL.map((r, i) => `<tr><td class="pn">${i + 1}</td><td class="pneg"><b>Respuesta ${esc(pid(r))}</b><i>${esc(loc(r) || 'Sin ubicación')}</i></td>
         <td class="pper"><span>${esc(lab('tipo', r.tipo))}</span><span class="pmeta">${esc(lab('uso', r.uso))}</span></td>
         ${Q.map(q => `<td>${partCell(q, r)}</td>`).join('')}<td class="nw">${fshort(r.ts)}<span class="pmeta" style="display:block;font-family:var(--font-body,inherit)">Duró ${r.dur ? mmss(r.dur) : '–'}</span></td><td class="mej">${r.cambio ? `“${esc(r.cambio)}”` : '<span class="pmeta">–</span>'}</td>
         <td><button class="trash" data-del="${esc(r.key)}" title="Eliminar respuesta">${TRASH}</button></td></tr>`).join('')}</tbody></table></div>`
@@ -1347,7 +1350,7 @@ function rowsFor(L){
   const okList = (q, p) => { if(!q.ok) return ''; const k = pImg(q, p); return (q.imgM && k === q.imgM ? (q.okM || []) : q.ok).map(id => areaLabel(k, id)).join(' o '); };
   const ubic = p => p ? `${region(p)} (x ${Math.round(p.x * 100)}%, y ${Math.round(p.y * 100)}%)` : '';
   L.forEach(r => {
-    const base = { 'ID respuesta':pid(r), 'Fecha':fdate(r.ts), 'Tipo de negocio':lab('tipo', r.tipo), 'Distribuidor':r.distribuidor || '', 'Cómo pide':lab('comoPide', r.comoPide), 'Uso de Tokin':lab('uso', r.uso), 'Dispositivo del PDV':r.disp || '' };
+    const base = { 'ID respuesta':pid(r), 'Fecha':fdate(r.ts), 'Tipo de negocio':lab('tipo', r.tipo), 'Ciudad':r.ciudad || '', 'Provincia':r.provincia || '', 'Cómo pide':lab('comoPide', r.comoPide), 'Uso de Tokin':lab('uso', r.uso), 'Dispositivo del PDV':r.disp || '' };
     const w = { ...base, 'Duración (seg)':r.dur ?? '' };
     Q.forEach(q => { const a = r.r && r.r[q.id]; if(!a) return;
       if(q.gate){ const go = q.gate.opts.find(o => o[0] === a.g); w[`P${qNum(q)} · ¿le interesa ver su ahorro?`] = go ? go[1] : ''; if(!a.first && !a.pick) return; }
@@ -1381,7 +1384,7 @@ function rowsFor(L){
         'Elemento / opción':id === '_fuera' ? 'Fuera de los elementos' : areaLabel(key, id), 'Es el correcto':ok ? (ok.includes(id) ? 'Sí' : 'No') : 'No aplica', 'Toques':c, '% de la pregunta':+(c / bk.n * 100).toFixed(1) })); }); });
   const done = new Set(L.map(r => r.sid).filter(Boolean));
   const part = [...L.map(r => ({ src:r, ok:true })), ...allSes().filter(s => !isDone(s) && !done.has(s._id)).map(s => ({ src:s, ok:false }))]
-    .map(({ src:s, ok }) => { const sc = scoreOf(s); return { 'Estado':ok ? 'Completa' : 'A medias', 'Fecha':fdate(ok ? s.ts : s.upd), 'Distribuidor':s.distribuidor || '',
+    .map(({ src:s, ok }) => { const sc = scoreOf(s); return { 'Estado':ok ? 'Completa' : 'A medias', 'Fecha':fdate(ok ? s.ts : s.upd), 'Ciudad':s.ciudad || '', 'Provincia':s.provincia || '',
       'Tipo de negocio':s.tipo ? lab('tipo', s.tipo) : '', 'Cómo pide':s.comoPide ? lab('comoPide', s.comoPide) : '', 'Uso de Tokin':s.uso ? lab('uso', s.uso) : '', 'Dispositivo':s.disp || '',
       'Preguntas respondidas':`${answered(s)} de ${Q.length}`, 'Llegó hasta':ok ? 'Terminó' : stepLabel(s), 'Aciertos al primer toque':sc.n ? `${sc.ok} de ${sc.n}` : '', 'Duración (seg)':ok ? (s.dur ?? '') : '', 'Mejora que pediría':s.cambio || '' }; });
   return { resumen, det, toques, wide, mapa, part };
@@ -1550,7 +1553,7 @@ async function exportExcel(mode = 'base'){
     if(mode === 'base'){
       const dic = [
         ['Base por PDV', 'Una fila por PDV que terminó la encuesta. Es la hoja para cruzar resultados por segmento.'],
-        ['Base por PDV', 'ID respuesta · Fecha · Negocio · Dirección · Distribuidor: identificación del PDV.'],
+        ['Base por PDV', 'ID respuesta · Fecha · Ciudad · Provincia: respuesta anónima y su ubicación.'],
         ['Base por PDV', 'Tipo de negocio · Cómo pide · Uso de Tokin · Dispositivo: perfil del PDV (para segmentar).'],
         ...Q.map(q => ['Base por PDV', `P${qNum(q)} (${INI[q.ini].n}) — ${q.mode === 'ab' ? 'eligió entre ' + q.alts.map(x => x.k.toUpperCase() + ' (' + x.l + ')').join(', ') : q.ok ? 'tocó la pantalla para encontrar algo; "acertó" = Sí si el primer toque fue en el lugar correcto (' + q.ok.map(id => areaLabel(q.img, id)).join(' o ') + ')' : 'tocó lo primero que le llamó la atención (no hay respuesta correcta)'}. Consigna: "${q.t}". Seguimiento: "${q.f.q}"${q.f.correct ? ' (correcta: ' + flab(q, q.f.correct) + ')' : ''}.`]),
         ['Base por PDV', 'P · segundos: tiempo hasta el primer toque o la elección. P · seguimiento correcto: Sí / No / No aplica.'],
@@ -1666,8 +1669,8 @@ function boardList(){
   const t0 = new Date(); t0.setHours(0,0,0,0); const q = BF.q.trim().toLowerCase();
   return allSes().filter(s => (BF.rango === 'todo' || (s.upd || s.start || 0) >= t0.getTime())
     && (BF.estado === 'all' || (BF.estado === 'ok' ? isDone(s) : !isDone(s)))
-    && (!BF.dist || (s.distribuidor || '').trim().toLowerCase() === BF.dist) && (!BF.tipo || s.tipo === BF.tipo)
-    && (!q || [s.distribuidor, s.cambio].some(x => (x || '').toLowerCase().includes(q))))
+    && (!BF.dist || (s.provincia || '') === BF.dist) && (!BF.tipo || s.tipo === BF.tipo)
+    && (!q || [s.ciudad, s.provincia, s.cambio].some(x => (x || '').toLowerCase().includes(q))))
     .sort((a, b) => (b.upd || 0) - (a.upd || 0));
 }
 function renderMod(){
@@ -1680,7 +1683,7 @@ function renderMod(){
   const all = allSes(), L = boardList();
   const done = all.filter(isDone), inc = all.filter(s => !isDone(s));
   const med = median(done.map(s => s.dur).filter(x => x > 0 && x < 3600));
-  const dl = [...new Set(all.map(s => (s.distribuidor || '').trim().toLowerCase()).filter(Boolean))].sort();
+  const dl = [...new Set(all.map(s => s.provincia || '').filter(Boolean))].sort();
   const t0 = new Date(); t0.setHours(0,0,0,0); const hoy = done.filter(s => (s.upd || 0) >= t0.getTime()).length;
   $('#app').innerHTML = `<section class="hero"><div><div class="eyebrow"><span class="live-dot"></span>Tablero de respuestas</div><h1 class="grad">Quién respondió<br>la encuesta.</h1>
       <p>Cada encuesta aparece acá al instante cuando el PDV la termina. Tocá una fila para ver todo lo que respondió.</p></div>
@@ -1691,16 +1694,16 @@ function renderMod(){
     <div class="controls">
       <div class="seg">${[['all','Todas'],['ok','Completas'],['inc','A medias']].map(o => `<button class="${BF.estado === o[0] ? 'on' : ''}" data-bf="estado" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
       <div class="seg">${[['todo','Siempre'],['hoy','Hoy']].map(o => `<button class="${BF.rango === o[0] ? 'on' : ''}" data-bf="rango" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
-      <select class="sel" id="bDistF"><option value="">Todos los distribuidores</option>${dl.map(d => `<option value="${esc(d)}" ${BF.dist === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
+      <select class="sel" id="bDistF"><option value="">Todas las provincias</option>${dl.map(d => `<option value="${esc(d)}" ${BF.dist === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
       <select class="sel" id="bTipoF"><option value="">Todo tipo de negocio</option>${OPT.tipo.map(o => `<option value="${o[0]}" ${BF.tipo === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
-      <input class="inp" id="bSearch" placeholder="Buscar distribuidor o comentario" value="${esc(BF.q)}" style="max-width:300px;padding:8px 12px;font-size:14px">
+      <input class="inp" id="bSearch" placeholder="Buscar ciudad, provincia o comentario" value="${esc(BF.q)}" style="max-width:300px;padding:8px 12px;font-size:14px">
       <div class="acts"><button class="btn sm primary" id="bXls2">⬇ Exportar a Excel</button><button class="btn sm" id="mLink">Copiar link</button></div></div>
     <div class="pc block"><div class="h">Participantes</div><h3>${L.length} ${L.length === 1 ? 'encuesta' : 'encuestas'}</h3>
       <p class="sub">"A medias" son los que empezaron y no terminaron: se ve hasta qué pregunta llegaron. Para borrar pruebas, usá el tacho o tildá varias.</p>
       ${SEL.size ? `<div class="selbar"><b>${SEL.size} ${SEL.size === 1 ? 'seleccionada' : 'seleccionadas'}</b><button class="btn sm ghost" id="selClr">Quitar selección</button><button class="btn sm danger" id="selDel">${TRASH.replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-2px"')} Eliminar seleccionadas</button></div>` : ''}
-      ${L.length ? `<div class="tscroll"><table class="resp"><thead><tr><th style="width:30px"><input type="checkbox" class="ck" id="ckAll" title="Seleccionar todas las de la lista" ${L.length && L.every(s => SEL.has(s._id)) ? 'checked' : ''}></th><th>Participante</th><th>Distribuidor</th><th>Tipo</th><th>Uso de Tokin</th><th>Estado</th><th>Aciertos</th><th>Duración</th><th>Dispositivo</th><th>Cuándo</th><th></th></tr></thead><tbody>
+      ${L.length ? `<div class="tscroll"><table class="resp"><thead><tr><th style="width:30px"><input type="checkbox" class="ck" id="ckAll" title="Seleccionar todas las de la lista" ${L.length && L.every(s => SEL.has(s._id)) ? 'checked' : ''}></th><th>Participante</th><th>Ubicación</th><th>Tipo</th><th>Uso de Tokin</th><th>Estado</th><th>Aciertos</th><th>Duración</th><th>Dispositivo</th><th>Cuándo</th><th></th></tr></thead><tbody>
         ${L.map(s => { const sc = scoreOf(s), d = isDone(s), na = answered(s);
-          return `<tr data-ses="${esc(s._id)}" style="cursor:pointer" class="${NEWS.has(s._id) ? 'isnew' : ''} ${SEL.has(s._id) ? 'sel' : ''}"><td><input type="checkbox" class="ck" data-ck="${esc(s._id)}" ${SEL.has(s._id) ? 'checked' : ''}></td><td>${esc(who(s))}${NEWS.has(s._id) ? ' <span class="badge2" style="--c:var(--green)">Nueva</span>' : ''}</td><td>${esc(s.distribuidor || '–')}</td>
+          return `<tr data-ses="${esc(s._id)}" style="cursor:pointer" class="${NEWS.has(s._id) ? 'isnew' : ''} ${SEL.has(s._id) ? 'sel' : ''}"><td><input type="checkbox" class="ck" data-ck="${esc(s._id)}" ${SEL.has(s._id) ? 'checked' : ''}></td><td>${esc(who(s))}${NEWS.has(s._id) ? ' <span class="badge2" style="--c:var(--green)">Nueva</span>' : ''}</td><td>${esc(loc(s) || '–')}</td>
             <td>${esc(s.tipo ? lab('tipo', s.tipo) : '–')}</td><td>${esc(s.uso ? lab('uso', s.uso) : '–')}</td>
             <td>${d ? '<span class="st2 done">Completa</span>' : `<span class="st2">A medias · ${na} de ${Q.length}</span><br><small style="color:var(--faint)">Llegó a: ${esc(stepLabel(s))}</small>`}</td>
             <td>${sc.n ? `${sc.ok} de ${sc.n}` : '–'}</td><td>${d && s.dur ? mmss(s.dur) : '–'}</td><td>${esc(s.disp || '–')}</td><td>${ago(s.upd)}</td><td><button class="trash" data-trash="${esc(s._id)}" title="Eliminar encuesta">${TRASH}</button></td></tr>`; }).join('')}</tbody></table></div>`
@@ -1731,7 +1734,7 @@ function sesAnswerRows(s){
 function openSes(id){
   const s = { ...(SES[id] || {}), _id:id }; const sc = scoreOf(s);
   showModal(`<div class="eyebrow">${isDone(s) ? 'Encuesta completa' : 'Encuesta a medias'}</div><h3>${esc(who(s))}</h3>
-    <p style="margin:0 0 4px">${esc(s.distribuidor || '–')}</p>
+    <p style="margin:0 0 4px">${esc(loc(s) || '–')}</p>
     <p class="sub" style="color:var(--faint);margin:0 0 14px">${esc([s.tipo ? lab('tipo', s.tipo) : '', s.comoPide ? lab('comoPide', s.comoPide) : '', s.uso ? lab('uso', s.uso) : '', s.disp].filter(Boolean).join(' · '))}${isDone(s) && s.dur ? ' · duró ' + mmss(s.dur) : ''} · ${ago(s.upd)}</p>
     <div class="mini3" style="margin-bottom:14px"><div><b>${answered(s)} / ${Q.length}</b><small>Preguntas respondidas</small></div><div><b>${sc.n ? sc.ok + ' / ' + sc.n : '–'}</b><small>Aciertos al primer toque</small></div><div><b>${isDone(s) ? 'Sí' : 'No'}</b><small>Terminó</small></div></div>
     ${!isDone(s) ? `<p style="color:var(--amber);margin:0 0 12px">Dejó en: ${esc(stepLabel(s))}</p>` : ''}
