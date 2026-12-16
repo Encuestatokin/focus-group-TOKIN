@@ -950,7 +950,6 @@ function renderSurvey(){
       <div class="eyebrow" style="justify-content:center">Tu opinión sobre Tokin</div>
       <h1 class="grad">Ayudanos a<br>mejorar Tokin.</h1>
       <p>Te mostramos algunas pantallas, todavía en borrador. En cada una, tocá o elegí una opción. No hay respuestas buenas ni malas: si algo no se entiende, el problema es de la pantalla, no tuyo.</p>
-      <p>Al terminar te damos un cupón de ${CUPON}, sin importar lo que respondas.</p>
       <div class="ticks"><span>⏱ Unos ${Math.max(3, Math.round((n * QSEC + 60) / 60))} minutos</span></div>
       <p class="priv" style="font-size:12.5px;line-height:1.45;opacity:.75;margin:14px 0 0">🔒 <b>Encuesta anónima.</b> No te pedimos nombre, dirección, mail ni teléfono. Usamos tus respuestas solo para mejorar la app Tokin (Arcor) y se analizan de forma agrupada. Participar es voluntario y podés dejarla cuando quieras. <b>Nunca te vamos a pedir claves, datos bancarios ni CBU.</b></p>
       ${done && !isPreview() ? `<p style="font-size:15px;color:var(--green);margin-top:14px">Ya respondiste esta encuesta desde este dispositivo. ¡Gracias!</p>` : `<div class="navb" style="justify-content:center"><button class="btn primary" data-nav="start" style="margin:0 auto">${A.tipo ? 'Continuar donde quedé' : 'Empezar'}</button></div>`}
