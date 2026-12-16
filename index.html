@@ -758,6 +758,7 @@ const LS = {
   set(k, v){ try{ localStorage.setItem('fgtk_' + k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem('fgtk_' + k); }catch(e){} }
 };
+const CAMPO = (() => { try{ if(new URLSearchParams(location.search).has('campo')) localStorage.setItem('fgtk_campo', '1'); return localStorage.getItem('fgtk_campo') === '1'; }catch(e){ return false; } })();
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600); }
 function showModal(html){ $('#modal').innerHTML = html; $('#modalBg').classList.add('open'); }
 function closeModal(){ $('#modalBg').classList.remove('open'); }
@@ -952,7 +953,7 @@ function renderSurvey(){
       <p>Te mostramos algunas pantallas, todavía en borrador. En cada una, tocá o elegí una opción. No hay respuestas buenas ni malas: si algo no se entiende, el problema es de la pantalla, no tuyo.</p>
       <div class="ticks"><span>⏱ Unos ${Math.max(3, Math.round((n * QSEC + 60) / 60))} minutos</span></div>
       <p class="priv" style="font-size:12.5px;line-height:1.45;opacity:.75;margin:14px 0 0">🔒 <b>Encuesta anónima.</b> No te pedimos nombre, dirección, mail ni teléfono. Usamos tus respuestas solo para mejorar la app Tokin (Arcor) y se analizan de forma agrupada. Participar es voluntario y podés dejarla cuando quieras. <b>Nunca te vamos a pedir claves, datos bancarios ni CBU.</b></p>
-      ${done && !isPreview() ? `<p style="font-size:15px;color:var(--green);margin-top:14px">Ya respondiste esta encuesta desde este dispositivo. ¡Gracias!</p>` : `<div class="navb" style="justify-content:center"><button class="btn primary" data-nav="start" style="margin:0 auto">${A.tipo ? 'Continuar donde quedé' : 'Empezar'}</button></div>`}
+      ${done && !isPreview() && !CAMPO ? `<p style="font-size:15px;color:var(--green);margin-top:14px">Ya respondiste esta encuesta desde este dispositivo. ¡Gracias!</p>` : `<div class="navb" style="justify-content:center"><button class="btn primary" data-nav="start" style="margin:0 auto">${A.tipo ? 'Continuar donde quedé' : 'Empezar'}</button></div>`}
     </div></div>`;
     return;
   }
@@ -964,7 +965,8 @@ function renderSurvey(){
   }
   if(idx === 'sent'){
     app.innerHTML = `<div class="sv"><div class="sv-card welcome anim"><div class="big-em">🎉</div><h1 class="grad">¡Gracias!</h1>
-      <p>Tus respuestas ya nos llegaron. Con ellas vamos a mejorar Tokin. ¡Gracias por tu tiempo!</p></div></div>`;
+      <p>Tus respuestas ya nos llegaron. Con ellas vamos a mejorar Tokin. ¡Gracias por tu tiempo!</p>${CAMPO ? `<div class="navb" style="justify-content:center"><button class="btn primary" id="otraEnc" style="margin:0 auto">Empezar otra encuesta</button></div>` : ''}</div></div>`;
+    if(CAMPO){ const b = $('#otraEnc'); if(b) b.onclick = () => { A = {}; idx = -1; lastRendered = null; renderSurvey(); window.scrollTo(0,0); }; }
     return;
   }
   const V = steps(); const pos = Math.min(idx, V.length - 1); const st = V[pos]; const last = pos === V.length - 1;
