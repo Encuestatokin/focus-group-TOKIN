@@ -692,7 +692,7 @@ const Q = [
           { k:'b', img:'nxY', imgW:'nxYw', zoomW:['nxYW1','nxYW2'], pair:['nxYc','nxYd'], l:'Nuevo (equipo)', d:'Cucarda "2x1" y "Sumá 1 y llevás 2 por el precio de 1" con barra de avance; al tocar la cucarda, "Llevando 2 unidades, pagás 1 · te falta 1".' }],
     t:'Tenés 1 unidad en el carrito. ¿Cuántas unidades más tenés que sumar para tener el descuento?', s:'Mirá la promo y elegí una respuesta.',
     t2:'Ahora mirá otra forma de mostrar la misma promo. ¿Cuál de las dos te resulta más fácil de entender?', s2:'Mirá las 2 y tocá la que te resulte más clara.',
-    f:{ q:'Tenés 1 unidad en el carrito. ¿Cuántas unidades más tenés que sumar para tener el descuento?', opts:[['1','1 unidad'],['2','2 unidades'],['3','3 unidades'],['nose','No sé']], correct:'1' } },
+    f:{ q:'Tenés 1 unidad en el carrito. ¿Cuántas unidades más tenés que sumar para tener el descuento?', opts:[['1','1 unidad'],['2','2 unidades'],['3','3 unidades'],['4','4 unidades'],['nose','No sé']], correct:'1', correctBy:{ a:'4', b:'1' } } },
   { id:'q25b', ini:'desc', mode:'ab', seq:true, blind:true, n:'Promos acumulables · Diseño actual vs. nuevo',
     alts:[{ k:'a', img:'acX', imgW:'acXw', pair:['acXc','acXd'], l:'Actual de la tienda', d:'Etiqueta "15% OFF" y, al tocarla, el aviso "¡Potenciá tu ahorro! Acumulable" con las dos promos.' },
           { k:'b', img:'acY', imgW:'acYw', zoomW:['acYW1','acYW2'], pair:['acYc','acYd'], l:'Nuevo (equipo)', d:'"Dos promos se suman en este producto": precio normal vs. con las dos promos, cada promo con su fecha y el aviso "Desde el 20/11 el descuento queda en 10% OFF".' }],
@@ -715,6 +715,10 @@ const CUPON = '$5.000';   // monto del cupón que se comunica en la bienvenida
    Utilidades
    ========================================================= */
 const $ = s => document.querySelector(s);
+/* respuesta correcta: en las promos A/B puede depender del diseño que vio primero */
+const fCorr = (q, a) => (q.f.correctBy && a && a.ord && q.f.correctBy[a.ord[0]]) || q.f.correct;
+const fOk = (q, a) => !!a && a.f === fCorr(q, a);
+const corrList = q => q.f.correctBy ? [...new Set(Object.values(q.f.correctBy))] : q.f.correct;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Seguridad del acceso del equipo ----------
    1) La clave se valida con PBKDF2-SHA256 (310.000 iteraciones), no con un hash corto.
@@ -1165,7 +1169,7 @@ function qStats(q, L){
   if(q.gate){ const g = rs.filter(a => a.g); s.gn = g.length; s.gd = q.gate.opts.map(o => ({ v:o[0], l:o[1], c:g.filter(a => a.g === o[0]).length })); s.gyes = g.filter(a => q.gate.show.includes(a.g)).length; }
   const fr = rs.filter(fHas); s.fn = fr.length;
   s.fd = q.f.opts.map(o => ({ v:o[0], l:o[1], c: fr.filter(a => fIs(a.f, o[0])).length }));
-  if(q.f.correct){ s.fok = fr.filter(a => a.f === q.f.correct).length; s.fScore = pn(s.fok, s.fn); s.fKind = 'Comprensión'; }
+  if(q.f.correct){ s.fok = fr.filter(a => fOk(q, a)).length; s.fScore = pn(s.fok, s.fn); s.fKind = 'Comprensión'; }
   if(q.f.pos){ s.fok = fr.filter(a => q.f.pos.includes(a.f)).length; s.fScore = pn(s.fok, s.fn); s.fKind = 'Interés'; }
   s.top = s.fd.slice().sort((a,b) => b.c - a.c)[0];
   return s;
@@ -1180,7 +1184,7 @@ function finding(s){
     let t = `${pct(s.ok, s.n)} lo identificó en el primer toque`;
     if(s.find < .75 && wrong) t += `; el error más común fue tocar «${esc(wrong[0])}»`;
     t += '.';
-    if(q.f.correct && s.fn) t += ` ${pct(s.fok, s.fn)} respondió bien «${esc(q.f.q)}»${s.fScore < .7 && s.top && s.top.v !== q.f.correct ? ` (la respuesta más elegida fue «${esc(s.top.l)}»)` : ''}.`;
+    if(q.f.correct && s.fn) t += ` ${pct(s.fok, s.fn)} respondió bien «${esc(q.f.q)}»${s.fScore < .7 && s.top && ![].concat(corrList(q)).includes(s.top.v) ? ` (la respuesta más elegida fue «${esc(s.top.l)}»)` : ''}.`;
     else if(q.f.pos && s.fn) t += ` A ${pct(s.fok, s.fn)} le interesa.`;
     return t;
   }
@@ -1190,7 +1194,7 @@ function finding(s){
 function bars(rows, n, color, opt = {}){
   if(!n) return '<div class="sub">Sin respuestas todavía.</div>';
   const rr = opt.sort === false ? rows : rows.slice().sort((a,b) => b.c - a.c);
-  return `<div class="bars">${rr.map(r => { const good = opt.correct ? r.v === opt.correct : opt.pos ? opt.pos.includes(r.v) : false;
+  return `<div class="bars">${rr.map(r => { const good = opt.correct ? [].concat(opt.correct).includes(r.v) : opt.pos ? opt.pos.includes(r.v) : false;
     return `<div class="br ${good ? 'ok' : ''}"><div class="lb"><span>${esc(r.l)}${good && opt.correct ? ' ✓' : ''}</span><b>${r.c} · ${pct(r.c, n)}</b></div><div class="tr"><i style="width:${pn(r.c, n)*100}%;--c:${color}"></i></div></div>`; }).join('')}</div>`;
 }
 const tally = (L, key, list) => ({ n: L.filter(r => r[key]).length, rows: OPT[list].map(o => ({ v:o[0], l:o[1], c: L.filter(r => r[key] === o[0]).length })) });
@@ -1219,14 +1223,14 @@ function insights(L, SS){
 let PTAB = 'resumen';
 const QKPI = { q02d:'Encontró dónde ver el precio', q04c:'Encontró el ahorro del mes' };
 const QTOP = { q04c:'Lo primero que miran', q02c:'Lo que más los convence', q03d:'Lo primero que miran' };
-const QFK  = { q24d:'Entendió cuántas le faltan (1 unidad → sumar 1)', q25b:'Entendió qué queda al terminar Cyber Tokin (10%)', q04c:'Entendió que es el ahorro del mes', q26pf:'Entendió qué hace Pedido fácil', q02d:'Qué esperan al tocar "Ver precios"', q02c:'Qué les gustaría ver en la página', q03d:'Qué es lo que más le interesa (hasta 3)', q04b:'Entendió qué es el monto', q23d:'Entendió cuánto le falta (7 bultos → sumar 3)' };
+const QFK  = { q24d:'Entendió cuántas le faltan (actual: sumar 4 · nuevo: sumar 1)', q25b:'Entendió qué queda al terminar Cyber Tokin (10%)', q04c:'Entendió que es el ahorro del mes', q26pf:'Entendió qué hace Pedido fácil', q02d:'Qué esperan al tocar "Ver precios"', q02c:'Qué les gustaría ver en la página', q03d:'Qué es lo que más le interesa (hasta 3)', q04b:'Entendió qué es el monto', q23d:'Entendió cuánto le falta (7 bultos → sumar 3)' };
 const shortN = q => (q.n.split(' · ')[1] || q.n);
 const tapQ = () => Q.filter(q => q.mode !== 'ab');
 function qExtra(s){
   const q = s.q;
   if(q.mode === 'ab'){
     s.alt = {}; q.alts.forEach(x => { const p = s.rs.filter(a => a.pick === x.k); const fr = (q.seq ? s.rs.filter(a => a.ord && a.ord[0] === x.k) : p).filter(a => a.f);
-      s.alt[x.k] = { n:p.length, fn:fr.length, ok: q.f.correct ? fr.filter(a => a.f === q.f.correct).length : null }; });
+      s.alt[x.k] = { n:p.length, fn:fr.length, ok: q.f.correct ? fr.filter(a => fOk(q, a)).length : null }; });
   } else if(s.n){
     const okL = q.ok ? [...q.ok.map(id => areaLabel(q.img, id)), ...(q.okM || []).map(id => areaLabel(q.imgM, id))] : [];
     s.err = q.ok ? s.areas.find(([l]) => !okL.includes(l)) : null;
@@ -1254,7 +1258,7 @@ function rCard(s){
     main = `<div class="big2">${k1}${k2}</div>${chips.length ? `<div class="chips2">${chips.map(x => `<span>${x}</span>`).join('')}</div>` : ''}
       ${!q.ok && s.areas && s.areas.length > 1 ? `<div class="kick2">Lo más tocado</div>${sbars(s.areas.map(([l, n]) => ({ v:l, l, c:n })), s.n, c, { max:4 })}` : ''}`;
   }
-  const fol = `<div class="kick2">${esc(q.f.correct && q.mode !== 'ab' ? q.f.q : (QFK[q.id] || q.f.q))}</div>${sbars(s.fd, s.fn, c, { correct:q.f.correct, pos:q.f.pos })}`;
+  const fol = `<div class="kick2">${esc(q.f.correct && q.mode !== 'ab' ? q.f.q : (QFK[q.id] || q.f.q))}</div>${sbars(s.fd, s.fn, c, { correct:corrList(q), pos:q.f.pos })}`;
   return `<div class="pc rc" style="--rc:${c}"><div class="rc-h"><span class="badge2" style="--c:${c};margin:0">P${qNum(q)} · ${esc(INI[q.ini].n)}</span><span class="rc-n">${s.n} ${s.n === 1 ? 'respuesta' : 'respuestas'}</span></div>
     <div class="rc-t">${esc(shortN(q))}</div>${q.gate && !q.gate.after ? `<div class="big2" style="margin-bottom:12px"><div class="bigk"><b style="color:${hColor(s.gn ? s.gyes / s.gn : null)}">${s.gn ? pct(s.gyes, s.gn) : '–'}</b><small>Le interesa ver su ahorro · ${s.gn} ${s.gn === 1 ? 'respuesta' : 'respuestas'}</small></div></div>${sbars(s.gd, s.gn, c)}<div class="kick2">Los que dijeron que sí, al ver la pantalla</div>` : ''}${main}${fol}${q.gate && q.gate.after ? `<div class="kick2">${esc(q.gate.q)}</div><div class="big2" style="margin-bottom:8px"><div class="bigk"><b style="color:${hColor(s.gn ? s.gyes / s.gn : null)}">${s.gn ? pct(s.gyes, s.gn) : '–'}</b><small>Le sería bastante o muy útil · ${s.gn} ${s.gn === 1 ? 'respuesta' : 'respuestas'}</small></div></div>${bars(s.gd, s.gn, c, { sort:false, pos:q.gate.show }).replace('class="bars"', 'class="bars sm"')}` : ''}
     ${q.mode !== 'ab' ? `<button class="lnk" data-gomap="${q.id}">🔥 Ver mapa de calor →</button>` : ''}</div>`;
@@ -1282,7 +1286,7 @@ function mapView(s){
   return `<div class="pc block"><div class="mhead"><div><div class="h" style="--c2:${INI[q.ini].c}">P${qNum(q)} · ${esc(INI[q.ini].n)}</div><div class="mq">${esc(q.t)}</div></div>${tools}</div>
     <div class="det"><div>${vD.html}${vM ? `<div class="kick2" style="margin-top:14px">Celular · ${vM.n}</div>${vM.html}` : ''}</div>
     <div>${kp}<div class="kick2" style="margin-top:0">Dónde tocaron (primer toque)</div>${elist(vD)}
-      <div class="kick2" style="margin-top:18px">${esc(QFK[q.id] || q.f.q)}</div>${sbars(s.fd, s.fn, INI[q.ini].c, { correct:q.f.correct, pos:q.f.pos })}</div></div></div>`;
+      <div class="kick2" style="margin-top:18px">${esc(QFK[q.id] || q.f.q)}</div>${sbars(s.fd, s.fn, INI[q.ini].c, { correct:corrList(q), pos:q.f.pos })}</div></div></div>`;
 }
 const PHEAD = { q24d:'Diseño más por menos · ¿entendió?', q25b:'Diseño acumulables · ¿entendió?', q04c:'Qué miró · ¿entendió el número?', q26pf:'Banner elegido · ¿entendió?', q02d:'¿Encontró "Ver precios"?', q02c:'Lo que más lo convence', q03d:'Lo primero que miró', q04b:'¿Encontró y entendió el ahorro?', q23d:'Diseño elegido · ¿entendió?' };
 const FQL = { q04c:'Respondió', q02d:'Espera', q02c:'Le gustaría ver', q03d:'Le interesa' };
@@ -1292,7 +1296,7 @@ let PQ = '';
 function partCell(q, r){
   const a = r.r && r.r[q.id]; if(!a || !(a.first || a.pick || (q.seq && a.f))) return '<span class="pmeta">Sin responder</span>';
   const fl = fHas(a) ? (Array.isArray(a.f) ? a.f.map(v => (FSHORT[q.id] || {})[v] || flab(q, v)).join(' · ') : ((FSHORT[q.id] || {})[a.f] || flab(q, a.f))) + (a.ft ? ': ' + a.ft : '') : '';
-  const und = () => !q.f.correct || !a.f ? '' : a.f === q.f.correct ? '<span class="tg ok">✓ Entendió</span>' : `<span class="tg bad">✗ No entendió</span><span class="pmeta">Respondió: ${esc(fl)}</span>`;
+  const und = () => !q.f.correct || !a.f ? '' : fOk(q, a) ? '<span class="tg ok">✓ Entendió</span>' : `<span class="tg bad">✗ No entendió</span><span class="pmeta">Respondió: ${esc(fl)}</span>`;
   if(q.mode === 'ab'){ if(!a.pick) return `<div class="pcell"><span class="pmeta">Sin elegir diseño</span>${und()}</div>`; const x = q.alts.find(y => y.k === a.pick) || {}; return `<div class="pcell"><span class="optk">${a.pick === 'igual' ? 'Le parecen iguales' : `${a.pick.toUpperCase()} · ${esc(x.l || '')}`}</span>${und()}${q.seq && a.ord ? `<span class="pmeta">Vio primero: ${a.ord[0].toUpperCase()}</span>` : ''}</div>`; }
   const el = areaLabel(pImg(q, a.first), a.first.a);
   if(q.ok){ const ok = isOk(q, a.first);
@@ -1422,7 +1426,7 @@ function rowsFor(L){
     Q.forEach(q => { const a = r.r && r.r[q.id]; if(!a) return;
       if(q.gate){ const go = q.gate.opts.find(o => o[0] === a.g); w[`P${qNum(q)} · ${q.gate.after ? '¿qué tan útil le sería?' : '¿le interesa ver su ahorro?'}`] = go ? go[1] : ''; if(!a.first && !a.pick && !(q.seq && a.f)) return; }
       const fol = flabA(q, a);
-      const fc = !fHas(a) || Array.isArray(a.f) ? (fHas(a) ? 'No aplica' : '') : q.f.correct ? (a.f === q.f.correct ? 'Sí' : 'No') : q.f.pos ? (q.f.pos.includes(a.f) ? 'Sí' : 'No') : 'No aplica';
+      const fc = !fHas(a) || Array.isArray(a.f) ? (fHas(a) ? 'No aplica' : '') : q.f.correct ? (fOk(q, a) ? 'Sí' : 'No') : q.f.pos ? (q.f.pos.includes(a.f) ? 'Sí' : 'No') : 'No aplica';
       let el = '', ok = 'No aplica', detalle = '', exp = '', last = '', ub = '', vis = '';
       if(q.mode === 'ab'){
         el = pickLab(q, a.pick); vis = 'Comparación de opciones';
@@ -1572,7 +1576,7 @@ async function exportExcel(mode = 'base'){
       Object.entries(bk.ids).sort((a, b) => b[1] - a[1]).forEach(([eid, c]) => { rr++; const row = wm.getRow(rr); row.getCell(3).value = eid === '_fuera' ? 'Fuera de los elementos' : areaLabel(q.img, eid); row.getCell(4).value = c; row.getCell(5).value = P(c, bk.n); row.getCell(5).numFmt = '0%'; row.getCell(6).value = q.ok ? (okIds.includes(eid) ? 'Sí' : 'No') : ''; });
       if(rr >= r0){ body(wm, r0, rr, 3, 6); bar(wm, `E${r0}:E${rr}`); if(q.ok) yesNo(wm, `F${r0}:F${rr}`); }
       rr += 2; wm.getRow(rr).values = ['', '', `Seguimiento: ${q.f.q}`, 'Cantidad', '%', q.f.correct ? 'Correcta' : '']; hdr(wm.getRow(rr)); [1, 2].forEach(c => { wm.getCell(rr, c).fill = undefined; wm.getCell(rr, c).border = {}; }); wm.getRow(rr).height = 44;
-      const f0 = rr + 1; s.fd.slice().sort((a, b) => b.c - a.c).forEach(o => { rr++; const row = wm.getRow(rr); row.getCell(3).value = o.l; row.getCell(4).value = o.c; row.getCell(5).value = P(o.c, s.fn); row.getCell(5).numFmt = '0%'; row.getCell(6).value = q.f.correct ? (o.v === q.f.correct ? 'Sí' : 'No') : ''; });
+      const f0 = rr + 1; s.fd.slice().sort((a, b) => b.c - a.c).forEach(o => { rr++; const row = wm.getRow(rr); row.getCell(3).value = o.l; row.getCell(4).value = o.c; row.getCell(5).value = P(o.c, s.fn); row.getCell(5).numFmt = '0%'; row.getCell(6).value = q.f.correct ? ([].concat(corrList(q)).includes(o.v) ? 'Sí' : 'No') : ''; });
       body(wm, f0, rr, 3, 6); bar(wm, `E${f0}:E${rr}`, 'FF2EE6A6'); if(q.f.correct) yesNo(wm, `F${f0}:F${rr}`);
       const endImg = top + Math.ceil(hm.h / 20); for(let i = top; i <= Math.max(rr, endImg) + 1; i++){ const rw = wm.getRow(i); if(!rw.height) rw.height = 15; }
       m = Math.max(rr, endImg) + 4;
@@ -1601,7 +1605,7 @@ async function exportExcel(mode = 'base'){
         rr += q.f.correct ? 4 : 3;
         wd.mergeCells(rr, 1, rr, 9); wd.getCell(rr, 1).value = `Seguimiento: ${q.f.q}`; wd.getCell(rr, 1).font = { bold:true, color:{ argb:NAVY } }; rr++;
         wd.getRow(rr).values = ['Respuesta', '', '', 'Cantidad', '%', q.f.correct ? 'Correcta' : '']; wd.mergeCells(rr, 1, rr, 3); hdr(wd.getRow(rr)); const f0 = rr + 1;
-        s.fd.forEach(o => { rr++; wd.mergeCells(rr, 1, rr, 3); const row = wd.getRow(rr); row.getCell(1).value = o.l; row.getCell(4).value = o.c; row.getCell(5).value = P(o.c, s.fn); row.getCell(5).numFmt = '0%'; row.getCell(6).value = q.f.correct ? (o.v === q.f.correct ? 'Sí' : 'No') : ''; });
+        s.fd.forEach(o => { rr++; wd.mergeCells(rr, 1, rr, 3); const row = wd.getRow(rr); row.getCell(1).value = o.l; row.getCell(4).value = o.c; row.getCell(5).value = P(o.c, s.fn); row.getCell(5).numFmt = '0%'; row.getCell(6).value = q.f.correct ? ([].concat(corrList(q)).includes(o.v) ? 'Sí' : 'No') : ''; });
         body(wd, f0, rr, 1, 6); bar(wd, `E${f0}:E${rr}`, 'FF2EE6A6'); if(q.f.correct) yesNo(wd, `F${f0}:F${rr}`);
         d = rr + 3; }
     }
@@ -1796,7 +1800,7 @@ function sesAnswerRows(s){
     if(!a || !(a.first || a.pick || (q.seq && a.f))) return `<tr><td>P${i + 1}</td><td>${esc(q.n)}</td><td colspan="3" style="color:var(--faint)">Sin responder</td></tr>`;
     const el = q.mode === 'ab' ? (pickLab(q, a.pick) || 'Sin elegir') + (q.seq && a.ord ? ` (vio primero ${a.ord[0].toUpperCase()})` : '') : areaLabel(pImg(q, a.first), a.first.a);
     const ok = q.mode === 'ab' || !q.ok ? '–' : isOk(q, a.first) ? '<span style="color:var(--green)">✓ Sí</span>' : '<span style="color:var(--red)">✗ No</span>';
-    const fc = !fHas(a) ? '' : q.f.correct ? (a.f === q.f.correct ? ' <span style="color:var(--green)">✓</span>' : ' <span style="color:var(--red)">✗</span>') : '';
+    const fc = !fHas(a) ? '' : q.f.correct ? (fOk(q, a) ? ' <span style="color:var(--green)">✓</span>' : ' <span style="color:var(--red)">✗</span>') : '';
     return `<tr><td>P${i + 1}</td><td>${esc(q.n)}</td><td>${esc(el)}</td><td>${ok}</td><td>${fHas(a) ? esc(flabA(q, a)) + fc : '–'}</td></tr>`; }).join('');
 }
 function openSes(id){
