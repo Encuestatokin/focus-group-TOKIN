@@ -596,6 +596,27 @@
   }
   .pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:start;margin:0 0 8px;}
   .pair>div{display:flex;flex-direction:column;gap:5px;min-width:0;}
+
+  /* Guía de qué hacer */
+  .navb{flex-wrap:wrap;}
+  .guide{flex:1 0 100%;order:-1;font-size:15px;line-height:1.35;font-weight:600;padding:10px 14px;border-radius:12px;background:rgba(255,200,60,.14);color:#ffd866;border:1px solid rgba(255,200,60,.45);text-align:center;}
+  .guide b{color:#fff;}
+  .guide.g-ok{background:rgba(52,211,153,.14);color:#6ee7b7;border-color:rgba(52,211,153,.5);}
+  .guide.shake{animation:gshake .45s;}
+  @keyframes gshake{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+  .btn.primary.wait{opacity:.45;filter:saturate(.4);}
+  .btn.primary.go{animation:gopulse 1.6s ease-in-out infinite;}
+  @keyframes gopulse{0%,100%{box-shadow:0 0 0 0 rgba(99,140,255,.6)}50%{box-shadow:0 0 0 8px rgba(99,140,255,0)}}
+  .shot.invite{position:relative;outline:3px dashed #ffd866;outline-offset:4px;border-radius:14px;animation:invpulse 1.8s ease-in-out infinite;}
+  @keyframes invpulse{0%,100%{outline-color:rgba(255,216,102,1)}50%{outline-color:rgba(255,216,102,.25)}}
+  .tapinv{position:sticky;top:8px;z-index:5;margin:0 auto -38px;width:max-content;max-width:92%;background:#ffd866;color:#1a1640;font-weight:800;font-size:15px;padding:8px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;animation:invbob 1.4s ease-in-out infinite;}
+  @keyframes invbob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+  .need{animation:needp 1.5s;border-radius:14px;}
+  @keyframes needp{0%,100%{box-shadow:0 0 0 0 rgba(255,216,102,0)}25%,75%{box-shadow:0 0 0 5px rgba(255,216,102,.9)}50%{box-shadow:0 0 0 2px rgba(255,216,102,.4)}}
+  .howto{text-align:left;margin:18px auto 4px;max-width:420px;background:rgba(255,255,255,.05);border:1px solid var(--line-strong);border-radius:14px;padding:14px 16px;}
+  .ht-t{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin-bottom:8px;}
+  .ht{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35;margin:7px 0;}
+  .ht-n{flex:0 0 24px;height:24px;border-radius:50%;background:#ffd866;color:#1a1640;font-weight:800;display:grid;place-items:center;font-size:13px;}
   .pair.pstack{grid-template-columns:1fr;gap:12px;}
   .pair img{width:100%;display:block;border-radius:10px;background:#fff;box-shadow:0 0 0 2px #050817;}
   .pl{font-family:var(--font-body);font-size:11px;font-weight:700;color:#FFD23F;display:flex;gap:5px;align-items:center;justify-content:center;line-height:1.15;min-height:26px;}
@@ -864,14 +885,11 @@ const P_PERFIL = { id:'perfil', t:() => 'Antes de empezar, contanos sobre tu neg
   body:() => `<div class="opts">${OPT.tipo.map(o => `<button class="opt ${A.tipo === o[0] ? 'on' : ''}" data-k="tipo" data-v="${o[0]}"><span class="em">${o[2]}</span><span>${o[1]}</span></button>`).join('')}</div>
     <div class="q2">Hoy, ¿cómo hacés la mayoría de tus pedidos de mercadería?</div><div class="chips">${OPT.comoPide.map(o => `<button class="chip ${A.comoPide === o[0] ? 'on' : ''}" data-k="comoPide" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
     <div class="q2">¿Qué tan seguido usás Tokin?</div><div class="chips">${OPT.uso.filter(o => o[0] !== 'nunca').map(o => `<button class="chip ${A.uso === o[0] ? 'on' : ''}" data-k="uso" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
-    <div class="fields">
-      <label>Provincia *<select class="inp" data-in="provincia"><option value="">Elegí tu provincia</option>${PROVINCIAS.map(p => `<option ${A.provincia === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
-      <label>${A.provincia === CABA ? 'Barrio' : 'Ciudad'} *<input class="inp" data-in="ciudad" list="dlCiudad" maxlength="80" value="${esc(A.ciudad || '')}" placeholder="${A.provincia ? 'Escribí y elegí de la lista' : 'Primero elegí la provincia'}" ${A.provincia ? '' : 'disabled'} autocomplete="off"><datalist id="dlCiudad">${A.provincia ? (LOCALIDADES[A.provincia] || '').split('|').filter(Boolean).map(c => `<option value="${esc(c)}"></option>`).join('') : ''}</datalist></label></div>
-      <p class="anon" style="font-size:13px;opacity:.75;margin:12px 0 0">🔒 La encuesta es anónima: no te pedimos nombre, dirección, mail ni teléfono.</p>
+    <p class="anon" style="font-size:13px;opacity:.75;margin:12px 0 0">🔒 La encuesta es anónima: no te pedimos nombre, dirección, mail ni teléfono.</p>
     <div class="maxn" id="reqHint" style="margin-top:12px">${perfilFalta().length ? 'Falta completar: ' + perfilFalta().join(', ') : '✓ Datos completos'}</div>`,
   ok:() => !perfilFalta().length };
 function perfilFalta(){ const f = []; if(!A.tipo) f.push('tipo de negocio'); if(!A.comoPide) f.push('cómo hacés tus pedidos'); if(!A.uso) f.push('uso de Tokin');
- if(!A.provincia) f.push('provincia'); if(!reqTxt('ciudad')) f.push(ciudadLbl()); return f; }
+ return f; }
 const P_CIERRE = { id:'cierre', t:() => '¡Último paso!', s:() => 'Si pudieras pedirle una sola mejora a Tokin, ¿cuál sería? (opcional)',
   body:() => `<textarea class="inp" data-in="cambio" maxlength="500" placeholder="Contanos con tus palabras">${esc(A.cambio || '')}</textarea><p style="font-size:13px;opacity:.7;margin:8px 0 0">Por favor, no incluyas datos personales (nombre, teléfono, mail o dirección).</p>`, ok:() => true };
 
@@ -956,6 +974,10 @@ function renderSurvey(){
       <div class="eyebrow" style="justify-content:center">Tu opinión sobre Tokin</div>
       <h1 class="grad">Ayudanos a<br>mejorar Tokin.</h1>
       <p>Te mostramos algunas pantallas, todavía en borrador. En cada una, tocá o elegí una opción. No hay respuestas buenas ni malas: si algo no se entiende, el problema es de la pantalla, no tuyo.</p>
+      <div class="howto"><div class="ht-t">Cómo se responde</div>
+        <div class="ht"><span class="ht-n">1</span><span>Leé la pregunta de arriba</span></div>
+        <div class="ht"><span class="ht-n">2</span><span>Tocá con el dedo sobre la imagen o elegí una opción</span></div>
+        <div class="ht"><span class="ht-n">3</span><span>Abajo de todo te vamos diciendo qué hacer. Cuando esté listo, tocá <b>Siguiente</b></span></div></div>
       <div class="ticks"><span>⏱ Unos ${Math.max(3, Math.round((n * QSEC + 60) / 60))} minutos</span></div>
       <p class="priv" style="font-size:12.5px;line-height:1.45;opacity:.75;margin:14px 0 0">🔒 <b>Encuesta anónima.</b> No te pedimos nombre, dirección, mail ni teléfono. Usamos tus respuestas solo para mejorar la app Tokin (Arcor) y se analizan de forma agrupada. Participar es voluntario y podés dejarla cuando quieras. <b>Nunca te vamos a pedir claves, datos bancarios ni CBU.</b></p>
       ${done && !isPreview() && !CAMPO ? `<p style="font-size:15px;color:var(--green);margin-top:14px">Ya respondiste esta encuesta desde este dispositivo. ¡Gracias!</p>` : `<div class="navb" style="justify-content:center"><button class="btn primary" data-nav="start" style="margin:0 auto">${A.tipo ? 'Continuar donde quedé' : 'Empezar'}</button></div>`}
@@ -983,9 +1005,10 @@ function renderSurvey(){
   app.innerHTML = `<div class="sv ${st.q || st.wide ? 'wide' : ''}">${pv}<div class="sv-card${anim ? ' anim' : ''}" data-step="${st.id}">
     <div class="sv-head"><div class="prog"><i style="width:${(pos + 1) / V.length * 100}%"></i></div><span class="stepl">${pos + 1} / ${V.length}</span></div>
     ${inner}
-    <div class="navb"><button class="btn ghost" data-nav="back">Atrás</button>
-      <button class="btn primary" data-nav="next" ${st.ok() || isPreview() ? '' : 'disabled'}>${last ? (isPreview() ? 'Terminar vista previa' : 'Enviar respuestas') : 'Siguiente'}</button></div>
+    <div class="navb">${(() => { const g = guideOf(st); return `<div class="guide g-${g.k}">${g.k === 'ok' ? '✅ ' : ''}${g.t}</div>`; })()}<button class="btn ghost" data-nav="back">Atrás</button>
+      <button class="btn primary ${st.ok() || isPreview() ? 'go' : 'wait'}" data-nav="next">${last ? (isPreview() ? 'Terminar vista previa' : 'Enviar respuestas') : 'Siguiente'}</button></div>
   </div></div>`;
+  if(st.q && st.q.mode !== 'ab' && !R0(st.q.id).first){ const sh = app.querySelector('.shot[data-tap]'); if(sh){ sh.classList.add('invite'); sh.insertAdjacentHTML('afterbegin', '<div class="tapinv">👆 Tocá acá, sobre la imagen</div>'); } }
   if(anim){ shownAt = performance.now(); const im = app.querySelector('.shot img'); if(im && !im.complete) im.addEventListener('load', () => { shownAt = performance.now(); }, { once:true }); }
 }
 function prevBar(){
@@ -995,6 +1018,27 @@ function prevBar(){
     <a class="btn sm" href="#moderador" style="text-decoration:none">Tablero de respuestas</a></div>`;
 }
 document.addEventListener('change', e => { if(e.target.id === 'pvJump'){ const v = +e.target.value; go(v); } });
+
+/* Guía: qué tiene que hacer ahora la persona en cada pantalla (para que la encuesta se explique sola) */
+function guideOf(st){
+  if(st.ok()) return { k:'ok', t:'¡Listo! Tocá <b>Siguiente</b> para seguir' };
+  if(st.id === 'perfil'){ const f = perfilFalta()[0];
+    return { k:'do', t: f === 'tipo de negocio' ? '👇 Tocá el tipo de negocio que más se parece al tuyo' : f === 'cómo hacés tus pedidos' ? '👇 Elegí cómo hacés tus pedidos' : '👇 Elegí cada cuánto usás Tokin', tg: f === 'tipo de negocio' ? '[data-k=tipo]' : f === 'cómo hacés tus pedidos' ? '[data-k=comoPide]' : '[data-k=uso]' }; }
+  if(st.q && st.q.mode !== 'ab'){ const q = st.q, a = R0(q.id), p = a.last || a.first;
+    if(!a.first) return { k:'tap', t:'👆 Tocá <b>con el dedo sobre la imagen</b>, donde tocarías en la app', tg:'.shot[data-tap]' };
+    if(q.must && !isOk(q, p)) return { k:'tap', t:'👆 Probá tocar en otro lugar de la imagen', tg:'.shot[data-tap]' };
+    return { k:'do', t:'👇 Ahora <b>elegí una respuesta</b> abajo', tg:'.follow' }; }
+  if(st.id.endsWith('_2')) return { k:'do', t:'👇 Mirá las dos y <b>tocá la que te resulte más clara</b>', tg:'.ab' };
+  if(st.id.endsWith('_1')) return { k:'do', t:'👀 Mirá la imagen y <b>elegí una respuesta</b> abajo', tg:'.follow' };
+  if(st.id.endsWith('_f')){ const q = st.sq; return { k:'do', t: q.f.max ? `👇 <b>Tocá hasta ${q.f.max}</b> opciones` : '👇 <b>Tocá una respuesta</b>', tg:'.opts' }; }
+  return { k:'do', t:'👇 <b>Tocá una respuesta</b>', tg:'.opts' };
+}
+function nudge(st){
+  const g = guideOf(st); const el = g.tg && document.querySelector(g.tg);
+  if(el){ const r = el.getBoundingClientRect(); if(r.top < 70 || r.top > innerHeight * .6) window.scrollTo({ top: r.top + scrollY - 110, behavior:'smooth' });
+    el.classList.remove('need'); void el.offsetWidth; el.classList.add('need'); setTimeout(() => el.classList.remove('need'), 1600); }
+  const gb = $('.guide'); if(gb){ gb.classList.remove('shake'); void gb.offsetWidth; gb.classList.add('shake'); }
+}
 function revealFollow(){
   if(matchMedia('(min-width:900px)').matches) return;
   const f = $('.follow'); if(!f) return;
@@ -1014,7 +1058,7 @@ document.addEventListener('click', e => {
     if(a === 'next'){
       const V = steps(); const st = V[Math.min(idx, V.length - 1)];
       if(isPreview()){ if(idx >= V.length - 1){ idx = 'prevend'; renderSurvey(); window.scrollTo(0,0); } else go(idx + 1); return; }
-      if(!st.ok()){ toast('Respondé para seguir'); return; }
+      if(!st.ok()){ nudge(st); return; }
       if(idx >= V.length - 1){ submit(n); return; }
       go(idx + 1);
     }
@@ -1320,7 +1364,7 @@ function renderPanel(){
     <nav class="rtabs">${tabs.map(t => `<button class="${PTAB === t[0] ? 'on' : ''}" data-ptab="${t[0]}">${t[1]}${t[2] !== '' ? `<small>${t[2]}</small>` : ''}</button>`).join('')}</nav>
     <div class="rfil"><span class="lbl">Filtrar</span><div class="seg">${[['all','Todos'],['si','Usan Tokin'],['no','No la usan']].map(o => `<button class="${F.uso === o[0] ? 'on' : ''}" data-fuso="${o[0]}">${o[1]}</button>`).join('')}</div>
       <select class="sel" id="fTipo"><option value="">Todo tipo de negocio</option>${OPT.tipo.map(o => `<option value="${o[0]}" ${F.tipo === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
-      <select class="sel" id="fDist"><option value="">Todas las provincias</option>${dists().map(d => `<option value="${esc(d)}" ${F.dist === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></div>`;
+      ${dists().length ? '' : '<!--'}<select class="sel" id="fDist"><option value="">Todas las provincias</option>${dists().map(d => `<option value="${esc(d)}" ${F.dist === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>${dists().length ? '' : '-->'}</div>`;
   let body = '';
   if(PTAB === 'resumen'){
     const mix = (key, list, color) => { const t = tally(L, key, list); return sbars(t.rows.filter(r => r.c), t.n, color, { max:5 }); };
@@ -1381,7 +1425,7 @@ function bindPanel(){
   document.querySelectorAll('[data-ptab]').forEach(b => b.onclick = keep(() => { PTAB = b.dataset.ptab; }));
   document.querySelectorAll('[data-fuso]').forEach(b => b.onclick = keep(() => { F.uso = b.dataset.fuso; }));
   $('#fTipo').onchange = e => keep(() => { F.tipo = e.target.value; })();
-  $('#fDist').onchange = e => keep(() => { F.dist = e.target.value; })();
+  if($('#fDist')) $('#fDist').onchange = e => keep(() => { F.dist = e.target.value; })();
   document.querySelectorAll('[data-selq]').forEach(b => b.onclick = keep(() => { SELQ = b.dataset.selq; }));
   document.querySelectorAll('[data-gomap]').forEach(b => b.onclick = () => { SELQ = b.dataset.gomap; PTAB = 'mapa'; renderPanel(); const t = $('.rtabs'); if(t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 8 }); });
   if($('#bXls')) $('#bXls').onclick = () => exportExcel('base'); if($('#bXlsR')) $('#bXlsR').onclick = () => exportExcel('reporte');
@@ -1767,7 +1811,7 @@ function renderMod(){
     <div class="controls">
       <div class="seg">${[['all','Todas'],['ok','Completas'],['inc','A medias']].map(o => `<button class="${BF.estado === o[0] ? 'on' : ''}" data-bf="estado" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
       <div class="seg">${[['todo','Siempre'],['hoy','Hoy']].map(o => `<button class="${BF.rango === o[0] ? 'on' : ''}" data-bf="rango" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
-      <select class="sel" id="bDistF"><option value="">Todas las provincias</option>${dl.map(d => `<option value="${esc(d)}" ${BF.dist === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>
+      ${dl.length ? '' : '<!--'}<select class="sel" id="bDistF"><option value="">Todas las provincias</option>${dl.map(d => `<option value="${esc(d)}" ${BF.dist === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>${dl.length ? '' : '-->'}
       <select class="sel" id="bTipoF"><option value="">Todo tipo de negocio</option>${OPT.tipo.map(o => `<option value="${o[0]}" ${BF.tipo === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
       <input class="inp" id="bSearch" placeholder="Buscar ciudad, provincia o comentario" value="${esc(BF.q)}" style="max-width:300px;padding:8px 12px;font-size:14px">
       <div class="acts"><button class="btn sm primary" id="bXls2">⬇ Exportar a Excel</button><button class="btn sm" id="mLink">Copiar link</button></div></div>
@@ -1784,7 +1828,7 @@ function renderMod(){
   window.scrollTo(0, y);
   if(ae === 'bSearch'){ const s = $('#bSearch'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
   document.querySelectorAll('[data-bf]').forEach(b => b.onclick = () => { BF[b.dataset.bf] = b.dataset.v; renderMod(); });
-  $('#bDistF').onchange = e => { BF.dist = e.target.value; renderMod(); };
+  if($('#bDistF')) $('#bDistF').onchange = e => { BF.dist = e.target.value; renderMod(); };
   $('#bTipoF').onchange = e => { BF.tipo = e.target.value; renderMod(); };
   $('#bSearch').oninput = e => { BF.q = e.target.value; clearTimeout(renderMod._q); renderMod._q = setTimeout(renderMod, 250); };
   document.querySelectorAll('[data-ses]').forEach(tr => tr.onclick = e => { if(e.target.closest('.ck,.trash')) return; NEWS.delete(tr.dataset.ses); openSes(tr.dataset.ses); });
